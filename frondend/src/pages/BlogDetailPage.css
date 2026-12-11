@@ -1,0 +1,140 @@
+.blog-detail-page {
+  min-height: calc(100vh - 200px);
+  padding-bottom: 84px;
+  background-color: #ffffff;
+}
+
+.blog-detail-banner {
+  padding: 52px 20px;
+  text-align: center;
+  margin-bottom: 44px;
+  background-color: #F5F5D9;
+}
+
+.blog-detail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #004E38;
+  text-decoration: none;
+  margin-bottom: 18px;
+  opacity: 0.85;
+  transition: opacity 0.15s ease;
+}
+
+.blog-detail-back:hover {
+  opacity: 1;
+}
+
+.blog-detail-title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #004E38;
+  max-width: 820px;
+  margin: 0 auto 16px;
+}
+
+.blog-detail-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 0.9rem;
+  color: var(--primary, #004E38);
+}
+
+.blog-detail-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.blog-detail-container {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.blog-detail-hero-img-wrap {
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 36px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+  background: #f0f4f1;
+}
+
+.blog-detail-hero-img {
+  width: 100%;
+  max-height: 460px;
+  object-fit: cover;
+  display: block;
+}
+
+.blog-detail-excerpt {
+  font-size: 1.15rem;
+  line-height: 1.7;
+  color: #004E38;
+  font-weight: 500;
+  padding-left: 18px;
+  border-left: 3px solid #004E38;
+  margin-bottom: 28px;
+}
+
+.blog-detail-body {
+  font-size: 1.05rem;
+  line-height: 1.85;
+  color: #2d3748;
+}
+
+.blog-detail-body p {
+  margin-bottom: 1.4rem;
+}
+
+.blog-detail-body h2 {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #004E38;
+  margin: 34px 0 14px;
+}
+
+.blog-detail-related {
+  max-width: 1040px;
+  margin: 68px auto 0;
+  padding: 44px 24px 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.blog-detail-related__heading {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #004E38;
+  margin-bottom: 28px;
+}
+
+.blog-detail-related__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+
+.blog-detail-related__pagination {
+  margin-top: 38px;
+}
+
+@media (max-width: 768px) {
+  .blog-detail-banner {
+    padding: 38px 16px;
+    margin-bottom: 28px;
+  }
+
+  .blog-detail-title {
+    font-size: 1.65rem;
+  }
+
+  .blog-detail-related__grid {
+    grid-template-columns: 1fr;
+  }
+}

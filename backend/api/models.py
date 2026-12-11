@@ -212,3 +212,41 @@ class OfferUsage(models.Model):
 
     def __str__(self):
         return f"{self.user_email} used {self.offer.code} (-₹{self.discount_amount})"
+
+
+class BlogPost(models.Model):
+    title = models.CharField(max_length=255)
+    excerpt = models.TextField(blank=True, default='')
+    content = models.TextField(blank=True, default='')
+    image = models.TextField(blank=True, null=True)
+    author = models.CharField(max_length=120, blank=True, default='Prakrithi Origins')
+    published_date = models.DateField(default=timezone.localdate)
+    is_featured = models.BooleanField(default=False)
+    is_published = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-is_featured', '-published_date', '-created_at']
+
+    def __str__(self):
+        return self.title
+
+    def save(self, *args, **kwargs):
+        if (
+            self.image
+            and isinstance(self.image, str)
+            and self.image.startswith('data:image/')
+            and not self.image.startswith('data:image/webp;base64,')
+            and not self.image.startswith('data:image/svg+xml')
+        ):
+            try:
+                from .utils import compress_base64_image
+                self.image = compress_base64_image(self.image, max_width=1200, max_height=800, quality=85)
+            except Exception:
+                pass
+
+        super().save(*args, **kwargs)
+
+        if self.is_featured:
+            BlogPost.objects.filter(is_featured=True).exclude(pk=self.pk).update(is_featured=False)

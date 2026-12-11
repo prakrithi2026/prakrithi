@@ -7,7 +7,7 @@ from pathlib import Path
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'backend.settings')
 django.setup()
 
-from api.models import Category, Product, SiteConfig
+from api.models import Category, Product, SiteConfig, BlogPost
 
 BASE_DIR = Path(__file__).resolve().parent
 json_path = BASE_DIR / 'default_config.json'
@@ -81,7 +81,26 @@ else:
     # Seed initial hero section only if completely absent from SiteConfig (never overwrite admin changes)
     if 'hero' not in existing and full_data.get('hero'):
         existing['hero'] = full_data['hero']
-        
+
+    # Ensure Blog link exists in My Account & More dropdown
+    navbar_items = existing.get('navbar', {}).get('items', [])
+    if isinstance(navbar_items, list):
+        for nav_item in navbar_items:
+            if isinstance(nav_item, dict) and (
+                nav_item.get('id') == 'account'
+                or (isinstance(nav_item.get('label'), str) and 'account' in nav_item['label'].lower())
+            ):
+                dd_items = list(nav_item.get('dropdownItems') or [])
+                has_blog = any(
+                    isinstance(dd, dict)
+                    and ((dd.get('label') or '').strip().lower() == 'blog' or dd.get('href') == '/blog')
+                    for dd in dd_items
+                )
+                if not has_blog:
+                    dd_items.append({'href': '/blog', 'label': 'Blog'})
+                    nav_item['hasDropdown'] = True
+                    nav_item['dropdownItems'] = dd_items
+
     config_obj.config_data = existing
     config_obj.save()
     print("SiteConfig updated with complete section images.")
@@ -154,5 +173,84 @@ for prod in products_data:
         id=prod_id,
         defaults=defaults
     )
+
+# 4. Seed initial BlogPost entries if table is empty
+if BlogPost.objects.count() == 0:
+    from datetime import date
+    print("Seeding initial BlogPost articles...")
+    initial_posts = [
+        {
+            "title": "Turmeric For Inflammation: Benefits, supplements, powders & how to take it",
+            "excerpt": "Discover how pure heirloom turmeric from Kerala farms supports natural joint comfort, immunity, and everyday wellness — and the best ways to include it in your daily routine.",
+            "content": (
+                "Turmeric has been a cornerstone of traditional Ayurvedic wellness and Indian kitchens for centuries. "
+                "At Prakrithi Origins, our single-origin turmeric is cultivated in mineral-rich soil without synthetic pesticides, "
+                "preserving its vibrant golden colour and natural curcuminoid potency.\n\n"
+                "## Why Curcumin Matters\n"
+                "Curcumin is the primary bioactive compound in turmeric responsible for its natural anti-inflammatory and antioxidant properties. "
+                "Pairing turmeric with a pinch of freshly cracked black pepper significantly enhances absorption.\n\n"
+                "## Simple Ways to Take It Daily\n"
+                "Stir half a teaspoon into warm milk or plant-based milk with black pepper for golden milk, blend into morning smoothies, "
+                "or simmer into comforting dals, curries, and herbal infusions."
+            ),
+            "image": "",
+            "author": "Prakrithi Origins",
+            "published_date": date(2026, 3, 18),
+            "is_featured": True,
+            "is_published": True,
+        },
+        {
+            "title": "Rooted In Nature",
+            "excerpt": "Stories, insights, and wisdom from the earth to your home...",
+            "content": "Every jar of spice and bottle of wild honey begins with patience, healthy soil, and generational farming wisdom.",
+            "image": "",
+            "author": "Prakrithi Origins",
+            "published_date": date(2026, 3, 18),
+            "is_featured": False,
+            "is_published": True,
+        },
+        {
+            "title": "The Green Journal",
+            "excerpt": "Exploring natural living, traditional wellness, and sustainable choices....",
+            "content": "Traditional Indian wellness teaches that food and medicine are deeply connected.",
+            "image": "",
+            "author": "Prakrithi Origins",
+            "published_date": date(2026, 3, 18),
+            "is_featured": False,
+            "is_published": True,
+        },
+        {
+            "title": "From Soil To Soul",
+            "excerpt": "A journey through the purity of nature and mindful living....",
+            "content": "Healthy soil is alive with microbes, organic matter, and natural nutrients.",
+            "image": "",
+            "author": "Prakrithi Origins",
+            "published_date": date(2026, 3, 18),
+            "is_featured": False,
+            "is_published": True,
+        },
+        {
+            "title": "Earthwise Living",
+            "excerpt": "Embracing nature's wisdom in everyday life...",
+            "content": "Small daily habits create lasting positive change for our planet and communities.",
+            "image": "",
+            "author": "Prakrithi Origins",
+            "published_date": date(2026, 3, 18),
+            "is_featured": False,
+            "is_published": True,
+        },
+        {
+            "title": "The Nature Edit",
+            "excerpt": "Curated stories on natural products, wellness, and eco-conscious living....",
+            "content": "High in the misty hills of the Western Ghats, terraced gardens flourish alongside native shade trees.",
+            "image": "",
+            "author": "Prakrithi Origins",
+            "published_date": date(2026, 3, 18),
+            "is_featured": False,
+            "is_published": True,
+        },
+    ]
+    for post in initial_posts:
+        BlogPost.objects.create(**post)
 
 print("Database population and image restoration completed successfully!")

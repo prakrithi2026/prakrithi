@@ -4,7 +4,7 @@ import {
   FiDroplet, FiNavigation, FiImage, FiBox, FiLayout, FiFileText,
   FiArrowLeft, FiRefreshCw, FiExternalLink, FiMonitor, FiSmartphone,
   FiTablet, FiChevronLeft, FiChevronRight, FiChevronDown, FiEye, FiSave, FiCheck, FiShoppingCart,
-  FiLogOut, FiColumns, FiMaximize2, FiStar, FiTag
+  FiLogOut, FiColumns, FiMaximize2, FiStar, FiTag, FiBookOpen
 } from 'react-icons/fi';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import NavbarEditor from './NavbarEditor';
@@ -15,6 +15,7 @@ import SectionManager from './SectionManager';
 import FooterEditor from './FooterEditor';
 import OrderManager from './OrderManager';
 import ReviewManager from './ReviewManager';
+import BlogManager from './BlogManager';
 import AdminLogin, { useAdminAuth } from './AdminLogin';
 import './DashboardLayout.css';
 
@@ -35,6 +36,7 @@ const menuGroups = [
       { id: 'offers', icon: FiTag, label: 'Offer Codes', desc: 'Discounts & promo codes' },
       { id: 'orders', icon: FiShoppingCart, label: 'Manage Orders', desc: 'View & manage' },
       { id: 'reviews', icon: FiStar, label: 'Customer Reviews', desc: 'See, reply & delete' },
+      { id: 'blog', icon: FiBookOpen, label: 'Blog & News', desc: 'News & articles' },
     ]
   }
 ];
@@ -46,6 +48,7 @@ const editorComponents = {
   offers: OfferManager,
   orders: OrderManager,
   reviews: ReviewManager,
+  blog: BlogManager,
   sections: SectionManager,
   footer: FooterEditor,
 };
@@ -300,7 +303,7 @@ function DashboardContent({ logout }) {
 
         <div className="shopify-dash__header-center">
           {/* View Mode & Viewport switcher */}
-          {activeSection !== 'orders' && activeSection !== 'products' && activeSection !== 'reviews' && (
+          {activeSection !== 'orders' && activeSection !== 'products' && activeSection !== 'reviews' && activeSection !== 'blog' && (
             <>
               <div className="shopify-dash__mode-switcher">
                 <button
@@ -461,7 +464,7 @@ function DashboardContent({ logout }) {
         )}
 
         {/* Dynamic Center and Right Layout */}
-        {activeSection === 'orders' || activeSection === 'products' || activeSection === 'reviews' || viewMode === 'editor' ? (
+        {activeSection === 'orders' || activeSection === 'products' || activeSection === 'reviews' || activeSection === 'blog' || viewMode === 'editor' ? (
           <main className="shopify-dash__center" style={{ background: '#f8f9fb', padding: '32px', overflowY: 'auto', flex: 1, display: 'block' }}>
             <div style={{ maxWidth: '1100px', margin: '0 auto', width: '100%' }}>
               <ActiveEditor />

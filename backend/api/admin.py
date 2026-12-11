@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import SiteConfig, Category, Product, Order, OrderItem, Review, OfferCode, OfferUsage
+from .models import SiteConfig, Category, Product, Order, OrderItem, Review, OfferCode, OfferUsage, BlogPost
 
 
 class OrderItemInline(admin.TabularInline):
@@ -61,6 +61,16 @@ class OfferUsageAdmin(admin.ModelAdmin):
     list_filter = ('used_at',)
     search_fields = ('user_email', 'offer__code')
     readonly_fields = ('used_at',)
+
+
+@admin.register(BlogPost)
+class BlogPostAdmin(admin.ModelAdmin):
+    list_display = ('id', 'title', 'author', 'published_date', 'is_featured', 'is_published', 'updated_at')
+    list_filter = ('is_featured', 'is_published', 'published_date')
+    search_fields = ('title', 'excerpt', 'content', 'author')
+    list_editable = ('is_featured', 'is_published')
+    readonly_fields = ('created_at', 'updated_at')
+    ordering = ('-is_featured', '-published_date', '-created_at')
 
 
 admin.site.site_header = 'Prakrithi Naturals Admin'

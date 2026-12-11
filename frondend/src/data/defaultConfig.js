@@ -216,6 +216,10 @@ const defaultConfig = {
           {
             "href": "#",
             "label": "Contact Us"
+          },
+          {
+            "href": "/blog",
+            "label": "Blog"
           }
         ]
       }

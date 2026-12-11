@@ -32,6 +32,8 @@ const DROPDOWN_ROUTES = {
   'Wishlist':          '/profile?tab=wishlist',
   'Track Order':       '/profile?tab=orders',
   'Contact Us':        '/contact',
+  'Blog':              '/blog',
+  'News & Articles':   '/blog',
   'Categories':        '/categories',
   'All Categories':    '/categories',
 };

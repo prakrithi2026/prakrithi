@@ -14,10 +14,11 @@ from django.core.mail import send_mail
 from datetime import timedelta
 import traceback
 import razorpay
-from .models import SiteConfig, Category, Product, Order, PasswordResetCode, Review, OfferCode, OfferUsage
+from .models import SiteConfig, Category, Product, Order, PasswordResetCode, Review, OfferCode, OfferUsage, BlogPost
 from .serializers import (
     SiteConfigSerializer, CategorySerializer, ProductSerializer,
-    OrderSerializer, ReviewSerializer, OfferCodeSerializer, OfferUsageSerializer
+    OrderSerializer, ReviewSerializer, OfferCodeSerializer, OfferUsageSerializer,
+    BlogPostSerializer,
 )
 
 
@@ -1171,5 +1172,17 @@ class OfferCodeViewSet(viewsets.ModelViewSet):
             'product_name': product_name_display,
             'message': f'🎉 Code {offer.code} applied! {offer.discount_percentage}% discount (Save ₹{discount_amount:.2f})'
         })
+
+
+class BlogPostViewSet(viewsets.ModelViewSet):
+    queryset = BlogPost.objects.all().order_by('-is_featured', '-published_date', '-created_at')
+    serializer_class = BlogPostSerializer
+
+    def get_queryset(self):
+        qs = BlogPost.objects.all().order_by('-is_featured', '-published_date', '-created_at')
+        published_only = self.request.query_params.get('published')
+        if published_only and published_only.lower() in ['true', '1', 'yes']:
+            qs = qs.filter(is_published=True)
+        return qs
 
 

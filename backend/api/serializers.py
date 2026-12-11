@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import SiteConfig, Category, Product, Order, OrderItem, Review, OfferCode, OfferUsage
+from .models import SiteConfig, Category, Product, Order, OrderItem, Review, OfferCode, OfferUsage, BlogPost
 
 class SiteConfigSerializer(serializers.ModelSerializer):
     class Meta:
@@ -113,5 +113,21 @@ class OfferCodeSerializer(serializers.ModelSerializer):
         if value < 1 or value > 100:
             raise serializers.ValidationError("Discount percentage must be between 1 and 100.")
         return value
+
+
+class BlogPostSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BlogPost
+        fields = [
+            'id', 'title', 'excerpt', 'content', 'image', 'author',
+            'published_date', 'is_featured', 'is_published',
+            'created_at', 'updated_at'
+        ]
+
+    def validate_title(self, value):
+        val = (value or '').strip()
+        if not val:
+            raise serializers.ValidationError("Article title cannot be blank.")
+        return val
 
 

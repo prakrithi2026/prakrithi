@@ -1,6 +1,6 @@
 from django.test import TestCase
 from rest_framework.test import APIClient
-from api.models import Product, SiteConfig, Category, OfferCode, OfferUsage
+from api.models import Product, SiteConfig, Category, OfferCode, OfferUsage, BlogPost
 
 class ProductConfigPersistenceTests(TestCase):
     def setUp(self):
@@ -333,4 +333,70 @@ class OfferCodeTests(TestCase):
         self.assertTrue(res_val.data['valid'])
         # 25% of (200 + 500 = 700) = 175.0
         self.assertEqual(res_val.data['discount_amount'], 175.0)
+
+
+class BlogPostApiTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+    def test_seeded_blog_posts_and_config_nav(self):
+        """Migrations seed initial News & Articles and /api/config/ works cleanly."""
+        res_list = self.client.get('/api/blogs/?published=true')
+        self.assertEqual(res_list.status_code, 200)
+        self.assertGreaterEqual(len(res_list.data), 1)
+
+        res_cfg = self.client.get('/api/config/')
+        self.assertEqual(res_cfg.status_code, 200)
+        nav_items = res_cfg.data.get('navbar', {}).get('items', [])
+        account_item = next((i for i in nav_items if i.get('id') == 'account'), None)
+        self.assertIsNotNone(account_item)
+        dd_labels = [d.get('label') for d in account_item.get('dropdownItems', [])]
+        self.assertIn('Blog', dd_labels)
+
+    def test_admin_create_edit_feature_delete_blog_post(self):
+        """Admin can create, edit, feature, filter published, and delete blog posts."""
+        create_res = self.client.post('/api/blogs/', data={
+            'title': 'New Harvest Season 2026',
+            'excerpt': 'Fresh Kerala pepper harvest is here.',
+            'content': 'Full story about our 2026 harvest.',
+            'image': 'https://example.com/harvest.jpg',
+            'author': 'Admin Team',
+            'published_date': '2026-04-01',
+            'is_featured': True,
+            'is_published': True,
+        }, format='json')
+        self.assertEqual(create_res.status_code, 201)
+        post_id = create_res.data['id']
+        self.assertEqual(create_res.data['image'], 'https://example.com/harvest.jpg')
+        self.assertTrue(create_res.data['is_featured'])
+
+        # Only one post should be featured at a time
+        self.assertEqual(BlogPost.objects.filter(is_featured=True).count(), 1)
+        self.assertEqual(BlogPost.objects.filter(is_featured=True).first().id, post_id)
+
+        # Edit post and unpublish
+        edit_res = self.client.put(f'/api/blogs/{post_id}/', data={
+            'title': 'Updated Harvest Season 2026',
+            'excerpt': 'Updated excerpt',
+            'content': 'Updated content',
+            'image': 'https://example.com/harvest-v2.jpg',
+            'author': 'Admin Team',
+            'published_date': '2026-04-02',
+            'is_featured': False,
+            'is_published': False,
+        }, format='json')
+        self.assertEqual(edit_res.status_code, 200)
+        self.assertEqual(edit_res.data['title'], 'Updated Harvest Season 2026')
+        self.assertFalse(edit_res.data['is_published'])
+
+        # Should be excluded from ?published=true
+        pub_res = self.client.get('/api/blogs/?published=true')
+        self.assertEqual(pub_res.status_code, 200)
+        self.assertFalse(any(p['id'] == post_id for p in pub_res.data))
+
+        # Delete post
+        del_res = self.client.delete(f'/api/blogs/{post_id}/')
+        self.assertEqual(del_res.status_code, 204)
+        self.assertFalse(BlogPost.objects.filter(id=post_id).exists())
+
 

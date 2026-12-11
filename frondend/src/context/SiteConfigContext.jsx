@@ -164,6 +164,36 @@ function normalizeSections(cfg) {
   return cfg;
 }
 
+function normalizeNavbar(cfg) {
+  if (!cfg || !cfg.navbar || !Array.isArray(cfg.navbar.items)) return cfg;
+  cfg.navbar = {
+    ...cfg.navbar,
+    items: cfg.navbar.items.map((item) => {
+      if (!item) return item;
+      const isAccountItem =
+        item.id === 'account' ||
+        (item.label && item.label.toLowerCase().includes('account'));
+      if (!isAccountItem) return item;
+      const ddItems = Array.isArray(item.dropdownItems) ? [...item.dropdownItems] : [];
+      const hasBlog = ddItems.some(
+        (dd) =>
+          dd &&
+          ((dd.label && dd.label.trim().toLowerCase() === 'blog') ||
+            dd.href === '/blog')
+      );
+      if (!hasBlog) {
+        ddItems.push({ href: '/blog', label: 'Blog' });
+      }
+      return {
+        ...item,
+        hasDropdown: true,
+        dropdownItems: ddItems,
+      };
+    }),
+  };
+  return cfg;
+}
+
 function getInitialConfig() {
   let base = { ...defaultConfig };
   try {
@@ -259,7 +289,7 @@ function getInitialConfig() {
       bgImage: finalDesktop.length > 0 ? finalDesktop[0] : ''
     };
   }
-  return normalizeSections(normalizeColors(base));
+  return normalizeNavbar(normalizeSections(normalizeColors(base)));
 }
 
 export function SiteConfigProvider({ children }) {
@@ -291,7 +321,7 @@ export function SiteConfigProvider({ children }) {
 
         // If IndexedDB has valid data and we haven't received unsaved edits from user
         if (sourceRef.current === 'init' || sourceRef.current === 'storage') {
-          const merged = normalizeSections(normalizeColors(deepMerge(defaultConfig, stored)));
+          const merged = normalizeNavbar(normalizeSections(normalizeColors(deepMerge(defaultConfig, stored))));
           if (Array.isArray(stored.products) && stored.products.length > 0) {
             merged.products = stored.products;
           }
@@ -438,7 +468,7 @@ export function SiteConfigProvider({ children }) {
         }
 
         const validConfigData = configData || {};
-        const mergedConfig = normalizeSections(normalizeColors(deepMerge(defaultConfig, validConfigData)));
+        const mergedConfig = normalizeNavbar(normalizeSections(normalizeColors(deepMerge(defaultConfig, validConfigData))));
 
         // Ensure backend sections are fully merged, deduplicated and normalized
         if (configData.sections && Array.isArray(configData.sections)) {

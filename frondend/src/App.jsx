@@ -16,6 +16,8 @@ import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import OurStoryPage from './pages/OurStoryPage';
+import BlogPage from './pages/BlogPage';
+import BlogDetailPage from './pages/BlogDetailPage';
 import TermsPage from './pages/TermsPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import RefundPolicyPage from './pages/RefundPolicyPage';
@@ -44,6 +46,9 @@ function App() {
                 <Route path="/categories" element={<CategoriesPage />} />
                 <Route path="/category"   element={<CategoriesPage />} />
                 <Route path="/our-story" element={<OurStoryPage />} />
+                <Route path="/blog" element={<BlogPage />} />
+                <Route path="/blog/:id" element={<BlogDetailPage />} />
+                <Route path="/news" element={<Navigate to="/blog" replace />} />
                 <Route path="/product/:id" element={<ProductPage />} />
                 <Route path="/write-review" element={<WriteReviewPage />} />
                 <Route path="/reviews" element={<WriteReviewPage />} />
