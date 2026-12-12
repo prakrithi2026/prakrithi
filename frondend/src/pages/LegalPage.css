@@ -21,13 +21,13 @@
   box-sizing: border-box;
 }
 
-/* Centered Main Title */
+/* Left-aligned Main Title */
 .policy-title {
   font-family: 'Jost', sans-serif;
   font-size: 44px;
   font-weight: 500;
   color: var(--primary, #004E38);
-  text-align: center;
+  text-align: left;
   margin: 0 0 56px 0;
   letter-spacing: -0.5px;
   line-height: 1.2;

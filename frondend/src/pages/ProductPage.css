@@ -609,7 +609,6 @@
 
 /* Related products */
 .product-related {
-  border-top: 1px solid #f0f0f0;
   padding-top: 40px;
 }
 
@@ -1130,46 +1129,55 @@
   border-color: #fca5a5;
 }
 
-/* ── Pagination: 1 2 3 4 5 6 > ── */
+/* ── Pagination (< 1/1 >) ── */
 .cr-pagination {
   display: flex;
   justify-content: center;
-  align-items: center;
-  gap: 16px;
   margin-top: 28px;
   padding-bottom: 6px;
 }
 
-.cr-page-btn {
-  background: none;
-  border: none;
-  padding: 4px 6px;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #004E38;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-  line-height: 1;
+.cr-pagination__box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  padding: 6px 12px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
-.cr-page-btn:hover {
-  opacity: 0.75;
-}
-
-.cr-page-btn.active {
-  font-weight: 900;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.cr-page-next {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #004E38;
-  padding: 4px;
+.cr-pagination__btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border: none;
+  color: var(--primary, #004E38);
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.cr-pagination__btn:hover:not(:disabled) {
+  background-color: #f0f5f2;
+}
+
+.cr-pagination__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cr-pagination__info {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--primary, #004E38);
+  min-width: 32px;
+  text-align: center;
+  letter-spacing: 0.04em;
 }
 
 /* ── Inline Review Form & Alerts ── */

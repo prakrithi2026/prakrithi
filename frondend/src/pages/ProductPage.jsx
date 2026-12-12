@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
+import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -824,12 +825,11 @@ export default function ProductPage() {
 
   const REVIEWS_PER_PAGE = 3;
   const totalPages = Math.max(1, Math.ceil(filteredReviews.length / REVIEWS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
   const paginatedReviews = filteredReviews.slice(
-    (currentPage - 1) * REVIEWS_PER_PAGE,
-    currentPage * REVIEWS_PER_PAGE
+    (safePage - 1) * REVIEWS_PER_PAGE,
+    safePage * REVIEWS_PER_PAGE
   );
-  const maxVisiblePages = Math.min(6, totalPages);
-  const visiblePages = Array.from({ length: maxVisiblePages }, (_, i) => i + 1);
 
   return (
     <div className="product-page storefront" style={themeStyle}>
@@ -1346,7 +1346,7 @@ export default function ProductPage() {
                 const firstLetter = (rev.customer_name || 'R').trim().charAt(0).toUpperCase();
                 const avatarBg =
                   REVIEW_AVATAR_COLORS[
-                    ((currentPage - 1) * REVIEWS_PER_PAGE + idx) % REVIEW_AVATAR_COLORS.length
+                    ((safePage - 1) * REVIEWS_PER_PAGE + idx) % REVIEW_AVATAR_COLORS.length
                   ];
 
                 return (
@@ -1437,32 +1437,32 @@ export default function ProductPage() {
                 );
               })}
 
-              {/* Pagination: 1 2 3 4 5 6 > */}
-              {totalPages > 1 && (
-                <div className="cr-pagination">
-                  {visiblePages.map((pageNum) => (
-                    <button
-                      key={pageNum}
-                      type="button"
-                      className={`cr-page-btn ${currentPage === pageNum ? 'active' : ''}`}
-                      onClick={() => setCurrentPage(pageNum)}
-                      aria-label={`Page ${pageNum}`}
-                    >
-                      {pageNum}
-                    </button>
-                  ))}
-                  {currentPage < totalPages && (
-                    <button
-                      type="button"
-                      className="cr-page-btn cr-page-next"
-                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                      aria-label="Next page"
-                    >
-                      &gt;
-                    </button>
-                  )}
+              {/* Pagination (< 1/1 >) */}
+              <div className="cr-pagination">
+                <div className="cr-pagination__box">
+                  <button
+                    type="button"
+                    className="cr-pagination__btn"
+                    onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+                    disabled={safePage <= 1}
+                    aria-label="Previous page"
+                  >
+                    <FiChevronLeft size={15} />
+                  </button>
+                  <span className="cr-pagination__info">
+                    {safePage}/{totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="cr-pagination__btn"
+                    onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+                    disabled={safePage >= totalPages}
+                    aria-label="Next page"
+                  >
+                    <FiChevronRight size={15} />
+                  </button>
                 </div>
-              )}
+              </div>
             </div>
           ) : (
             <div className="cr-reviews-empty">
