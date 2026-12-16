@@ -36,7 +36,7 @@ const GreenTicketIcon = ({ size = 20, color = '#004E38' }) => (
 
 export default function PaymentPage() {
   const { cart, cartTotal, markCartAsOrdered, clearCart, removeSelectedFromCart } = useCart();
-  const { user } = useAuth();
+  const { user, isLoggedIn } = useAuth();
   const selectedItems = cart.filter(item => item.selected !== false);
   const { config } = useSiteConfig();
   const { theme } = config;
@@ -197,6 +197,18 @@ export default function PaymentPage() {
     }
   };
 
+  const postOrderPath = isLoggedIn ? '/profile' : '/shop';
+
+  const completeOrder = () => {
+    recordOfferUsed();
+    setOrderStatus('success');
+    markCartAsOrdered();
+    setTimeout(() => {
+      removeSelectedFromCart();
+      navigate(postOrderPath);
+    }, 3000);
+  };
+
   const handleCheckout = async (e) => {
     e.preventDefault();
     setOrderStatus('submitting');
@@ -253,13 +265,7 @@ export default function PaymentPage() {
               });
 
               if (verifyRes.ok) {
-                recordOfferUsed();
-                setOrderStatus('success');
-                markCartAsOrdered();
-                setTimeout(() => {
-                  removeSelectedFromCart();
-                  navigate('/profile');
-                }, 3000);
+                completeOrder();
               } else {
                 setOrderStatus('error');
                 setCheckoutErrorMsg('Payment verification failed.');
@@ -292,13 +298,7 @@ export default function PaymentPage() {
               });
 
               if (verifyRes.ok) {
-                recordOfferUsed();
-                setOrderStatus('success');
-                markCartAsOrdered();
-                setTimeout(() => {
-                  removeSelectedFromCart();
-                  navigate('/profile');
-                }, 3000);
+                completeOrder();
               } else {
                 setOrderStatus('error');
                 setCheckoutErrorMsg('Payment verification failed.');
@@ -324,13 +324,7 @@ export default function PaymentPage() {
 
         } else {
           // COD Flow
-          recordOfferUsed();
-          setOrderStatus('success');
-          markCartAsOrdered();
-          setTimeout(() => {
-            removeSelectedFromCart();
-            navigate('/profile'); // Redirect to profile
-          }, 3000);
+          completeOrder();
         }
       } else {
         const errorDetail = data.detail || (Array.isArray(data.items) ? data.items[0] : null) || 'Error processing payment. Please try again.';
@@ -356,7 +350,9 @@ export default function PaymentPage() {
               🎉 Offer code <strong>{appliedOffer.code}</strong> redeemed successfully (-₹{formatPrice(discountAmount)})!
             </p>
           )}
-          <p className="redirect-note">Redirecting you to your profile...</p>
+          <p className="redirect-note">
+            {isLoggedIn ? 'Redirecting you to your profile...' : 'Redirecting you to the shop...'}
+          </p>
         </div>
       </div>
     );

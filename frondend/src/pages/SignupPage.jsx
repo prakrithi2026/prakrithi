@@ -224,7 +224,9 @@ export default function SignupPage() {
 
           <div className="auth-redirect">
             Already have an account? 
-            <Link to="/login">Sign In</Link>
+            <Link to={searchParams.get('redirect') ? `/login?redirect=${encodeURIComponent(searchParams.get('redirect'))}` : '/login'}>
+              Sign In
+            </Link>
           </div>
         </div>
       </main>

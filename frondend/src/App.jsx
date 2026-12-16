@@ -64,9 +64,9 @@ function App() {
                 <Route path="/login"   element={<LoginPage />} />
                 <Route path="/signup"  element={<SignupPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/payment" element={<PaymentPage />} />
 
                 {/* Storefront — protected (requires login) */}
-                <Route path="/payment" element={<ProtectedRoute><PaymentPage /></ProtectedRoute>} />
                 <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
                 <Route path="/orders"  element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
 

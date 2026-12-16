@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/storefront/Navbar';
 import Footer from '../components/storefront/Footer';
 import CartModal from '../components/storefront/CartModal';
+import CheckoutChoiceModal from '../components/storefront/CheckoutChoiceModal';
 import AnnouncementBar from '../components/storefront/AnnouncementBar';
 import ProductCard from '../components/storefront/ProductCard';
 import ProductImageGallery from '../components/storefront/ProductImageGallery';
@@ -399,6 +400,7 @@ export default function ProductPage() {
   const [quantity, setQuantity] = useState(1);
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [addedFlash, setAddedFlash] = useState(false);
+  const [showBuyNowChoice, setShowBuyNowChoice] = useState(false);
   const [productReviews, setProductReviews] = useState([]);
   const reviewsRef = useRef(null);
 
@@ -732,11 +734,6 @@ export default function ProductPage() {
   };
 
   const handleAddToCart = () => {
-    if (!isLoggedIn) {
-      const redirect = encodeURIComponent(location.pathname);
-      navigate(`/login?redirect=${redirect}`);
-      return;
-    }
     if (normalizedVariants.length > 0 && !selectedVariant) {
       alert(`Please select a ${attributeName.toLowerCase()} option before adding to cart.`);
       return;
@@ -769,7 +766,7 @@ export default function ProductPage() {
     };
     buyNow(productToAdd, quantity, variantLabel);
     if (!isLoggedIn) {
-      navigate('/login?redirect=%2Fpayment');
+      setShowBuyNowChoice(true);
       return;
     }
     navigate('/payment');
@@ -1510,6 +1507,20 @@ export default function ProductPage() {
 
       <Footer />
       <CartModal />
+      <CheckoutChoiceModal
+        isOpen={showBuyNowChoice}
+        onClose={() => setShowBuyNowChoice(false)}
+        onGuestCheckout={() => {
+          setShowBuyNowChoice(false);
+          navigate('/payment');
+        }}
+        onLoginCheckout={() => {
+          setShowBuyNowChoice(false);
+          navigate('/login?redirect=%2Fpayment');
+        }}
+        primaryColor={theme.primaryColor || '#004E38'}
+        variant="modal"
+      />
     </div>
   );
 }

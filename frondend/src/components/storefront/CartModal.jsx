@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { useAuth } from '../../context/AuthContext';
+import CheckoutChoiceModal from './CheckoutChoiceModal';
 import './CartModal.css';
 
 const formatPrice = (price) => {
@@ -16,24 +17,37 @@ export default function CartModal() {
   const theme = config?.theme || {};
   const { isLoggedIn } = useAuth();
   const navigate = useNavigate();
+  const [showCheckoutChoice, setShowCheckoutChoice] = useState(false);
 
   if (!isCartOpen) return null;
 
-  const handleCheckoutClick = () => {
+  const primaryColor = theme?.primaryColor || '#004E38';
+
+  const handleCloseCart = () => {
+    setShowCheckoutChoice(false);
     toggleCart();
+  };
+
+  const proceedToCheckout = (targetPath) => {
+    setShowCheckoutChoice(false);
+    toggleCart();
+    navigate(targetPath);
+  };
+
+  const handleCheckoutClick = () => {
     if (!isLoggedIn) {
-      navigate('/login?redirect=%2Fpayment');
+      setShowCheckoutChoice(true);
       return;
     }
-    navigate('/payment');
+    proceedToCheckout('/payment');
   };
 
   return (
-    <div className={`cart-overlay ${isCartOpen ? 'open' : ''}`} onClick={(e) => { if (e.target === e.currentTarget) toggleCart(); }}>
+    <div className={`cart-overlay ${isCartOpen ? 'open' : ''}`} onClick={(e) => { if (e.target === e.currentTarget) handleCloseCart(); }}>
       <div className="cart-modal">
         <div className="cart-header">
           <h2>Your Cart {cart.length > 0 && <span className="cart-header-count">({cart.length})</span>}</h2>
-          <button className="close-cart" onClick={toggleCart} aria-label="Close cart">&times;</button>
+          <button className="close-cart" onClick={handleCloseCart} aria-label="Close cart">&times;</button>
         </div>
 
         {cart.length > 0 && (
@@ -123,7 +137,7 @@ export default function CartModal() {
             <div className="cart-footer-actions">
               <button
                 className="checkout-btn checkout-btn--secondary"
-                onClick={toggleCart}
+                onClick={handleCloseCart}
               >
                 Continue Shopping
               </button>
@@ -137,6 +151,15 @@ export default function CartModal() {
             </div>
           </div>
         )}
+
+        <CheckoutChoiceModal
+          isOpen={showCheckoutChoice}
+          onClose={() => setShowCheckoutChoice(false)}
+          onGuestCheckout={() => proceedToCheckout('/payment')}
+          onLoginCheckout={() => proceedToCheckout('/login?redirect=%2Fpayment')}
+          primaryColor={primaryColor}
+          variant="drawer"
+        />
       </div>
     </div>
   );
