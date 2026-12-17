@@ -338,12 +338,14 @@
 }
 
 .payment-success-icon {
-  font-size: 4rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   margin-bottom: 20px;
 }
 
 .payment-success-card h1 {
-  color: #10b981;
+  color: #004E38;
   font-size: 2rem;
   margin-bottom: 10px;
 }
@@ -706,8 +708,8 @@
 .guest-tracking-box {
   margin-top: 22px;
   padding: 18px 20px;
-  background: #f0fdf4;
-  border: 1.5px dashed #16a34a;
+  background: #f0f7f4;
+  border: 1.5px dashed #004E38;
   border-radius: 12px;
   text-align: center;
 }
@@ -717,7 +719,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #15803d;
+  color: #004E38;
   margin-bottom: 8px;
 }
 
@@ -742,14 +744,14 @@
   font-size: 0.78rem;
   font-weight: 600;
   border-radius: 6px;
-  border: 1px solid #16a34a;
+  border: 1px solid #004E38;
   background: #ffffff;
-  color: #15803d;
+  color: #004E38;
   cursor: pointer;
 }
 
 .guest-tracking-copy-btn:hover {
-  background: #dcfce7;
+  background: #e6f0ec;
 }
 
 .guest-tracking-email-note {

@@ -360,9 +360,20 @@ export default function PaymentPage() {
     return (
       <div className="payment-page-container">
         <div className="payment-success-card">
-          <div className="payment-success-icon">✅</div>
-          <h1>Order Placed!</h1>
-          <p>Your order{createdOrderInfo?.orderId ? ` #${createdOrderInfo.orderId}` : ''} has been placed successfully.</p>
+          <div className="payment-success-icon" aria-hidden="true">
+            <svg width="68" height="68" viewBox="0 0 68 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="68" height="68" rx="16" fill={theme.primaryColor || '#004E38'} />
+              <path
+                d="M21 35L30 44L47 25"
+                stroke="#FFFFFF"
+                strokeWidth="5.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+          <h1 style={{ color: theme.primaryColor || '#004E38' }}>Order Placed!</h1>
+          <p>Your order has been placed successfully.</p>
           {appliedOffer && (
             <p className="payment-success-offer-note" style={{ color: '#059669', fontWeight: 600 }}>
               🎉 Offer code <strong>{appliedOffer.code}</strong> redeemed successfully (-₹{formatPrice(discountAmount)})!
