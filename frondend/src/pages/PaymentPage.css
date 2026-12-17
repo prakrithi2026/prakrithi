@@ -321,11 +321,22 @@
 }
 
 /* Success Card */
+.payment-page-container--success {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+
 .payment-success-card {
+  width: 100%;
   max-width: 500px;
-  margin: 100px auto;
+  margin: 0 auto;
+  box-sizing: border-box;
   background: #fff;
-  padding: 40px;
+  padding: 36px 32px;
   border-radius: 16px;
   text-align: center;
   box-shadow: 0 10px 30px rgba(0,0,0,0.1);
@@ -773,6 +784,7 @@
 .payment-track-btn {
   display: inline-block;
   width: 100%;
+  box-sizing: border-box;
   padding: 13px 24px;
   border-radius: 10px;
   color: #ffffff;

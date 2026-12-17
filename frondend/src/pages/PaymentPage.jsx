@@ -69,6 +69,12 @@ export default function PaymentPage() {
     }
   }, [selectedItems.length, navigate, orderStatus]);
 
+  useEffect(() => {
+    if (orderStatus === 'success') {
+      window.scrollTo(0, 0);
+    }
+  }, [orderStatus]);
+
   // Fetch available offer cards whenever customer email is set/updated
   useEffect(() => {
     const fetchOffers = async () => {
@@ -205,6 +211,7 @@ export default function PaymentPage() {
       setCreatedOrderInfo(orderInfo);
     }
     setOrderStatus('success');
+    window.scrollTo(0, 0);
     markCartAsOrdered();
     removeSelectedFromCart();
     if (isLoggedIn) {
@@ -358,7 +365,7 @@ export default function PaymentPage() {
     const trackingId = createdOrderInfo?.trackingId;
     const trackingPath = trackingId ? `/track-order/${encodeURIComponent(trackingId)}` : '/track-order';
     return (
-      <div className="payment-page-container">
+      <div className="payment-page-container payment-page-container--success">
         <div className="payment-success-card">
           <div className="payment-success-icon" aria-hidden="true">
             <svg width="68" height="68" viewBox="0 0 68 68" fill="none" xmlns="http://www.w3.org/2000/svg">
