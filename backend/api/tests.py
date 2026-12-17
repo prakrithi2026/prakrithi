@@ -1,6 +1,7 @@
-from django.test import TestCase
+from django.core import mail
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
-from api.models import Product, SiteConfig, Category, OfferCode, OfferUsage, BlogPost
+from api.models import Product, SiteConfig, Category, OfferCode, OfferUsage, BlogPost, Order
 
 class ProductConfigPersistenceTests(TestCase):
     def setUp(self):
@@ -398,5 +399,124 @@ class BlogPostApiTests(TestCase):
         del_res = self.client.delete(f'/api/blogs/{post_id}/')
         self.assertEqual(del_res.status_code, 204)
         self.assertFalse(BlogPost.objects.filter(id=post_id).exists())
+
+
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class GuestOrderTrackingTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.cat = Category.objects.create(category_id='spices', label='Spices')
+        self.product = Product.objects.create(
+            id=50,
+            name='Malabar Cardamom',
+            price=450.0,
+            category=self.cat,
+        )
+
+    def test_guest_cod_order_generates_id_and_sends_tracking_link_email(self):
+        """Guest COD order generates tracking_id, sends email with tracking link, and is trackable by ID."""
+        payload = {
+            'is_guest': True,
+            'frontend_url': 'https://prakrithi.in',
+            'customer_name': 'Guest Buyer',
+            'customer_email': 'guestbuyer@example.com',
+            'customer_phone': '9876543210',
+            'shipping_address': '42 Spice Garden Rd, Kochi',
+            'payment_method': 'cod',
+            'total_amount': '450.00',
+            'items': [
+                {'product': 50, 'price': '450.00', 'quantity': 1}
+            ],
+        }
+        res = self.client.post('/api/orders/', data=payload, format='json')
+        self.assertEqual(res.status_code, 200)
+
+        tracking_id = res.data.get('tracking_id')
+        self.assertTrue(tracking_id and tracking_id.startswith('PRK-'))
+        self.assertEqual(res.data['order']['tracking_id'], tracking_id)
+        self.assertEqual(res.data['tracking_url'], f'https://prakrithi.in/track-order/{tracking_id}')
+        self.assertTrue(res.data['email_sent'])
+
+        # Email was sent directly to the guest user's email with the clickable tracking link
+        self.assertEqual(len(mail.outbox), 1)
+        sent_email = mail.outbox[0]
+        self.assertEqual(sent_email.to, ['guestbuyer@example.com'])
+        self.assertIn(tracking_id, sent_email.subject)
+        self.assertIn(f'https://prakrithi.in/track-order/{tracking_id}', sent_email.body)
+
+        # Guest user clicks the link -> frontend calls GET /api/orders/track/<tracking_id>/
+        track_res = self.client.get(f'/api/orders/track/{tracking_id}/')
+        self.assertEqual(track_res.status_code, 200)
+        self.assertEqual(track_res.data['tracking_id'], tracking_id)
+        self.assertEqual(track_res.data['customer_name'], 'Guest Buyer')
+        self.assertEqual(track_res.data['items'][0]['product_name'], 'Malabar Cardamom')
+
+        # Also works via POST /api/orders/track/ with tracking_id
+        post_track = self.client.post('/api/orders/track/', data={'tracking_id': tracking_id}, format='json')
+        self.assertEqual(post_track.status_code, 200)
+        self.assertEqual(len(post_track.data), 1)
+        self.assertEqual(post_track.data[0]['tracking_id'], tracking_id)
+
+    def test_guest_razorpay_order_sends_email_after_payment_verification(self):
+        """Guest online order generates tracking_id immediately and emails link upon verify_payment."""
+        payload = {
+            'is_guest': True,
+            'frontend_url': 'http://localhost:5173',
+            'customer_name': 'Online Guest',
+            'customer_email': 'onlineguest@example.com',
+            'customer_phone': '9123456789',
+            'shipping_address': '10 MG Road, Bengaluru',
+            'payment_method': 'upi',
+            'total_amount': '900.00',
+            'items': [
+                {'product': 50, 'price': '450.00', 'quantity': 2}
+            ],
+        }
+        res = self.client.post('/api/orders/', data=payload, format='json')
+        self.assertEqual(res.status_code, 200)
+        order_id = res.data['order']['id']
+        tracking_id = res.data['tracking_id']
+        self.assertTrue(tracking_id.startswith('PRK-'))
+        # Email is deferred until payment verification
+        self.assertEqual(len(mail.outbox), 0)
+
+        verify_res = self.client.post('/api/orders/verify_payment/', data={
+            'order_id': order_id,
+            'razorpay_payment_id': 'pay_dummy_123',
+            'razorpay_order_id': res.data['razorpay_order_id'],
+            'razorpay_signature': 'demo_signature',
+            'frontend_url': 'http://localhost:5173',
+        }, format='json')
+        self.assertEqual(verify_res.status_code, 200)
+        self.assertTrue(verify_res.data['email_sent'])
+        self.assertEqual(verify_res.data['tracking_id'], tracking_id)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(f'http://localhost:5173/track-order/{tracking_id}', mail.outbox[0].body)
+
+        order = Order.objects.get(id=order_id)
+        self.assertEqual(order.status, 'processing')
+        self.assertTrue(order.tracking_email_sent)
+
+    def test_logged_in_order_skips_guest_tracking_email_and_invalid_id_returns_404(self):
+        """Logged-in user order still gets tracking_id without guest email; invalid tracking_id returns 404."""
+        payload = {
+            'is_guest': False,
+            'customer_name': 'Registered User',
+            'customer_email': 'member@example.com',
+            'customer_phone': '9000000000',
+            'shipping_address': '99 Park St',
+            'payment_method': 'cod',
+            'total_amount': '450.00',
+            'items': [{'product': 50, 'price': '450.00', 'quantity': 1}],
+        }
+        res = self.client.post('/api/orders/', data=payload, format='json')
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.data['tracking_id'].startswith('PRK-'))
+        self.assertFalse(res.data['email_sent'])
+        self.assertEqual(len(mail.outbox), 0)
+
+        missing_res = self.client.get('/api/orders/track/PRK-NONEXISTENT/')
+        self.assertEqual(missing_res.status_code, 404)
+
 
 

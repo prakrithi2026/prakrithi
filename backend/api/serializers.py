@@ -17,9 +17,18 @@ class ProductSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class OrderItemSerializer(serializers.ModelSerializer):
+    product_name = serializers.SerializerMethodField()
+    product_image = serializers.SerializerMethodField()
+
     class Meta:
         model = OrderItem
-        fields = ['product', 'quantity', 'price']
+        fields = ['product', 'product_name', 'product_image', 'quantity', 'price']
+
+    def get_product_name(self, obj):
+        return obj.product.name if obj.product else None
+
+    def get_product_image(self, obj):
+        return obj.product.image if obj.product else None
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True)
@@ -27,10 +36,12 @@ class OrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = [
-            'id', 'customer_name', 'customer_email', 'customer_phone',
+            'id', 'tracking_id', 'is_guest', 'tracking_email_sent',
+            'customer_name', 'customer_email', 'customer_phone',
             'shipping_address', 'payment_method', 'total_amount',
             'offer_code', 'discount_amount', 'status', 'created_at', 'items'
         ]
+        read_only_fields = ['tracking_id', 'tracking_email_sent']
 
     def create(self, validated_data):
         items_data = validated_data.pop('items')

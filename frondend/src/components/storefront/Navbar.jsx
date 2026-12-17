@@ -30,7 +30,7 @@ const DROPDOWN_ROUTES = {
   'Honey':             '/shop?category=honey',
   'My Orders':         '/profile?tab=orders',
   'Wishlist':          '/profile?tab=wishlist',
-  'Track Order':       '/profile?tab=orders',
+  'Track Order':       '/track-order',
   'Contact Us':        '/contact',
   'Blog':              '/blog',
   'News & Articles':   '/blog',
@@ -166,6 +166,8 @@ export default function Navbar() {
     if (!isPathMatch) {
       if ((itemUrl.pathname === '/profile' || itemUrl.pathname === '/orders') &&
           (currentUrl.pathname === '/profile' || currentUrl.pathname === '/orders')) {
+        isPathMatch = true;
+      } else if (itemUrl.pathname === '/track-order' && currentUrl.pathname.startsWith('/track-order')) {
         isPathMatch = true;
       }
     }

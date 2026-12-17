@@ -2,7 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .views import (
     SiteConfigView, CategoryViewSet, ProductViewSet, OrderViewSet,
-    OrderTrackView, LoginView, RegisterView,
+    OrderTrackView, OrderTrackByIdView, LoginView, RegisterView,
     ForgotPasswordView, VerifyResetCodeView, ResetPasswordView,
     ReviewViewSet, OfferCodeViewSet, BlogPostViewSet,
 )
@@ -18,6 +18,7 @@ router.register(r'blogs', BlogPostViewSet)
 urlpatterns = [
     path('config/', SiteConfigView.as_view(), name='site-config'),
     path('orders/track/', OrderTrackView.as_view(), name='order-track'),
+    path('orders/track/<str:tracking_id>/', OrderTrackByIdView.as_view(), name='order-track-by-id'),
     # Auth
     path('auth/login/',             LoginView.as_view(),           name='auth-login'),
     path('auth/register/',          RegisterView.as_view(),        name='auth-register'),

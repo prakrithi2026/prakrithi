@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
@@ -51,6 +51,8 @@ export default function PaymentPage() {
   const [paymentMethod, setPaymentMethod] = useState('credit_card');
   const [orderStatus, setOrderStatus] = useState(null); // 'submitting', 'success', 'error'
   const [checkoutErrorMsg, setCheckoutErrorMsg] = useState('');
+  const [createdOrderInfo, setCreatedOrderInfo] = useState(null);
+  const [copiedTrackingId, setCopiedTrackingId] = useState(false);
 
   // ── Offer / Coupon Code States ──
   const [offerCodeInput, setOfferCodeInput] = useState('');
@@ -197,16 +199,44 @@ export default function PaymentPage() {
     }
   };
 
-  const postOrderPath = isLoggedIn ? '/profile' : '/shop';
-
-  const completeOrder = () => {
+  const completeOrder = (orderInfo = null) => {
     recordOfferUsed();
+    if (orderInfo) {
+      setCreatedOrderInfo(orderInfo);
+    }
     setOrderStatus('success');
     markCartAsOrdered();
-    setTimeout(() => {
-      removeSelectedFromCart();
-      navigate(postOrderPath);
-    }, 3000);
+    removeSelectedFromCart();
+    if (isLoggedIn) {
+      setTimeout(() => {
+        navigate('/profile');
+      }, 3000);
+    }
+  };
+
+  const verifyOrderPayment = async (verifyPayload, createdData) => {
+    const verifyRes = await fetch(`${API_BASE_URL}/orders/verify_payment/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...verifyPayload,
+        frontend_url: window.location.origin,
+      })
+    });
+
+    if (verifyRes.ok) {
+      const verifyData = await verifyRes.json().catch(() => ({}));
+      completeOrder({
+        orderId: createdData.order?.id,
+        trackingId: verifyData.tracking_id || createdData.tracking_id || createdData.order?.tracking_id,
+        trackingUrl: verifyData.tracking_url || createdData.tracking_url,
+        emailSent: verifyData.email_sent ?? createdData.email_sent ?? false,
+        email: formData.email.trim(),
+      });
+    } else {
+      setOrderStatus('error');
+      setCheckoutErrorMsg('Payment verification failed.');
+    }
   };
 
   const handleCheckout = async (e) => {
@@ -215,6 +245,8 @@ export default function PaymentPage() {
     setCheckoutErrorMsg('');
 
     const orderData = {
+      is_guest: !isLoggedIn,
+      frontend_url: window.location.origin,
       customer_name: formData.name,
       customer_email: formData.email.trim(),
       customer_phone: formData.phone,
@@ -253,23 +285,12 @@ export default function PaymentPage() {
           if (data.razorpay_key && data.razorpay_key.startsWith('rzp_test_dummy')) {
             // Simulate demo payment
             if (window.confirm(`Demo Mode: Click OK to simulate a successful payment of ₹${finalTotal.toFixed(2)}.`)) {
-              const verifyRes = await fetch(`${API_BASE_URL}/orders/verify_payment/`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  razorpay_payment_id: 'pay_dummy_123',
-                  razorpay_order_id: data.razorpay_order_id,
-                  razorpay_signature: 'demo_signature',
-                  order_id: data.order.id
-                })
-              });
-
-              if (verifyRes.ok) {
-                completeOrder();
-              } else {
-                setOrderStatus('error');
-                setCheckoutErrorMsg('Payment verification failed.');
-              }
+              await verifyOrderPayment({
+                razorpay_payment_id: 'pay_dummy_123',
+                razorpay_order_id: data.razorpay_order_id,
+                razorpay_signature: 'demo_signature',
+                order_id: data.order.id
+              }, data);
             } else {
               setOrderStatus('error');
               setCheckoutErrorMsg('Payment cancelled.');
@@ -286,23 +307,12 @@ export default function PaymentPage() {
             description: appliedOffer ? `Order Payment (${appliedOffer.code} applied)` : 'Order Payment',
             order_id: data.razorpay_order_id,
             handler: async function (res) {
-              const verifyRes = await fetch(`${API_BASE_URL}/orders/verify_payment/`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  razorpay_payment_id: res.razorpay_payment_id,
-                  razorpay_order_id: res.razorpay_order_id,
-                  razorpay_signature: res.razorpay_signature,
-                  order_id: data.order.id
-                })
-              });
-
-              if (verifyRes.ok) {
-                completeOrder();
-              } else {
-                setOrderStatus('error');
-                setCheckoutErrorMsg('Payment verification failed.');
-              }
+              await verifyOrderPayment({
+                razorpay_payment_id: res.razorpay_payment_id,
+                razorpay_order_id: res.razorpay_order_id,
+                razorpay_signature: res.razorpay_signature,
+                order_id: data.order.id
+              }, data);
             },
             prefill: {
               name: formData.name,
@@ -324,7 +334,13 @@ export default function PaymentPage() {
 
         } else {
           // COD Flow
-          completeOrder();
+          completeOrder({
+            orderId: data.order?.id,
+            trackingId: data.tracking_id || data.order?.tracking_id,
+            trackingUrl: data.tracking_url,
+            emailSent: data.email_sent ?? false,
+            email: formData.email.trim(),
+          });
         }
       } else {
         const errorDetail = data.detail || (Array.isArray(data.items) ? data.items[0] : null) || 'Error processing payment. Please try again.';
@@ -339,20 +355,63 @@ export default function PaymentPage() {
   };
 
   if (orderStatus === 'success') {
+    const trackingId = createdOrderInfo?.trackingId;
+    const trackingPath = trackingId ? `/track-order/${encodeURIComponent(trackingId)}` : '/track-order';
     return (
       <div className="payment-page-container">
         <div className="payment-success-card">
           <div className="payment-success-icon">✅</div>
-          <h1>Payment Successful!</h1>
-          <p>Your order has been placed successfully.</p>
+          <h1>Order Placed!</h1>
+          <p>Your order{createdOrderInfo?.orderId ? ` #${createdOrderInfo.orderId}` : ''} has been placed successfully.</p>
           {appliedOffer && (
             <p className="payment-success-offer-note" style={{ color: '#059669', fontWeight: 600 }}>
               🎉 Offer code <strong>{appliedOffer.code}</strong> redeemed successfully (-₹{formatPrice(discountAmount)})!
             </p>
           )}
-          <p className="redirect-note">
-            {isLoggedIn ? 'Redirecting you to your profile...' : 'Redirecting you to the shop...'}
-          </p>
+
+          {trackingId && (
+            <div className="guest-tracking-box">
+              <div className="guest-tracking-label">Order Tracking ID</div>
+              <div className="guest-tracking-id-row">
+                <span className="guest-tracking-id">{trackingId}</span>
+                <button
+                  type="button"
+                  className="guest-tracking-copy-btn"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(trackingId);
+                    setCopiedTrackingId(true);
+                    setTimeout(() => setCopiedTrackingId(false), 2000);
+                  }}
+                >
+                  {copiedTrackingId ? 'Copied!' : 'Copy'}
+                </button>
+              </div>
+              {!isLoggedIn && (
+                <p className="guest-tracking-email-note">
+                  {createdOrderInfo?.emailSent
+                    ? <>📧 A direct order tracking link has been sent to <strong>{createdOrderInfo.email}</strong>.</>
+                    : <>Use the tracking ID or click the button below anytime to track your order.</>}
+                </p>
+              )}
+            </div>
+          )}
+
+          {isLoggedIn ? (
+            <p className="redirect-note">Redirecting you to your profile...</p>
+          ) : (
+            <div className="payment-success-actions">
+              <Link
+                to={trackingPath}
+                className="payment-track-btn"
+                style={{ backgroundColor: theme.primaryColor || '#004E38' }}
+              >
+                Track My Order →
+              </Link>
+              <Link to="/shop" className="payment-continue-link">
+                Continue Shopping
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     );

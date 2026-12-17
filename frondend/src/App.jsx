@@ -12,6 +12,7 @@ import ProfilePage from './pages/ProfilePage';
 import ContactPage from './pages/ContactPage';
 import NotFoundPage from './pages/NotFoundPage';
 import PaymentPage from './pages/PaymentPage';
+import OrdersPage from './pages/OrdersPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
@@ -65,6 +66,8 @@ function App() {
                 <Route path="/signup"  element={<SignupPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/payment" element={<PaymentPage />} />
+                <Route path="/track-order" element={<OrdersPage />} />
+                <Route path="/track-order/:trackingId" element={<OrdersPage />} />
 
                 {/* Storefront — protected (requires login) */}
                 <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />

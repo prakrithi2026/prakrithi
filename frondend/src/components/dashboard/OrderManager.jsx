@@ -246,6 +246,7 @@ export default function OrderManager() {
   const q = searchQuery.toLowerCase();
   const filteredOrders = orders.filter(
     (o) =>
+      (o.tracking_id    && o.tracking_id.toLowerCase().includes(q))    ||
       (o.customer_email && o.customer_email.toLowerCase().includes(q)) ||
       (o.customer_name  && o.customer_name.toLowerCase().includes(q))  ||
       o.id.toString().includes(q)
@@ -362,6 +363,16 @@ export default function OrderManager() {
                   <div className="om-card__header">
                     <div className="om-card__header-left">
                       <span className="om-card__id">Order #{order.id}</span>
+                      {order.tracking_id && (
+                        <span style={{ fontFamily: 'monospace', fontSize: '0.78rem', fontWeight: 700, background: '#ecfdf5', color: '#047857', padding: '2px 8px', borderRadius: '6px', border: '1px solid #a7f3d0' }}>
+                          {order.tracking_id}
+                        </span>
+                      )}
+                      {order.is_guest && (
+                        <span style={{ fontSize: '0.72rem', fontWeight: 600, background: '#f1f5f9', color: '#475569', padding: '2px 7px', borderRadius: '6px' }}>
+                          Guest
+                        </span>
+                      )}
                       {isNew && <span className="om-card__new-badge">🆕 New</span>}
                       <select
                         className={`om-card__status-select om-card__status-select--${order.status}`}
@@ -430,7 +441,7 @@ export default function OrderManager() {
                       <div className="om-card__products-label">Ordered Items</div>
                       {order.items.map((item, idx) => {
                         const product = products.find((p) => String(p.id) === String(item.product));
-                        const name = product ? product.name : `Product #${item.product}`;
+                        const name = item.product_name || (product ? product.name : `Product #${item.product}`);
                         return (
                           <div key={idx} className="om-product-row">
                             {product?.image ? (

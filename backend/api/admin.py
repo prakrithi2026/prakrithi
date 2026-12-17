@@ -10,11 +10,11 @@ class OrderItemInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ('id', 'customer_name', 'customer_email', 'total_amount', 'status', 'created_at')
-    list_filter = ('status', 'created_at')
-    search_fields = ('customer_name', 'customer_email', 'customer_phone')
+    list_display = ('id', 'tracking_id', 'customer_name', 'customer_email', 'is_guest', 'tracking_email_sent', 'total_amount', 'status', 'created_at')
+    list_filter = ('status', 'is_guest', 'tracking_email_sent', 'created_at')
+    search_fields = ('tracking_id', 'customer_name', 'customer_email', 'customer_phone')
     list_editable = ('status',)
-    readonly_fields = ('created_at',)
+    readonly_fields = ('tracking_id', 'created_at')
     inlines = [OrderItemInline]
     ordering = ('-created_at',)
 

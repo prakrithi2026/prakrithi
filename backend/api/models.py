@@ -1,7 +1,17 @@
+import secrets
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.contrib.auth.models import User
 from django.utils import timezone
+
+
+def generate_order_tracking_id():
+    """Generate a unique, unguessable human-friendly tracking ID (e.g. PRK-A1B2C3D4E5)."""
+    for _ in range(10):
+        candidate = f"PRK-{secrets.token_hex(5).upper()}"
+        if not Order.objects.filter(tracking_id=candidate).exists():
+            return candidate
+    return f"PRK-{secrets.token_hex(8).upper()}"
 
 class SiteConfig(models.Model):
     # We will use a singleton pattern, where id=1 is the active config.
@@ -90,6 +100,10 @@ class Order(models.Model):
         ('cancelled', 'Cancelled')
     )
     
+    tracking_id = models.CharField(max_length=32, unique=True, blank=True, null=True, db_index=True)
+    is_guest = models.BooleanField(default=True)
+    tracking_email_sent = models.BooleanField(default=False)
+
     customer_name = models.CharField(max_length=255)
     customer_email = models.EmailField()
     customer_phone = models.CharField(max_length=20)
@@ -102,8 +116,13 @@ class Order(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def save(self, *args, **kwargs):
+        if not self.tracking_id:
+            self.tracking_id = generate_order_tracking_id()
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"Order #{self.id} - {self.customer_name}"
+        return f"Order #{self.id} ({self.tracking_id or 'N/A'}) - {self.customer_name}"
 
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='items')

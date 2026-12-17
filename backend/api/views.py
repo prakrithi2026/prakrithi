@@ -20,6 +20,7 @@ from .serializers import (
     OrderSerializer, ReviewSerializer, OfferCodeSerializer, OfferUsageSerializer,
     BlogPostSerializer,
 )
+from .utils import build_guest_tracking_url, send_guest_order_tracking_email
 
 
 
@@ -889,12 +890,16 @@ class OrderViewSet(viewsets.ModelViewSet):
 
         # Check if Razorpay is needed
         payment_method = request.data.get('payment_method', 'cod')
+        tracking_url = build_guest_tracking_url(order, request)
         
         if payment_method in ['upi', 'credit_card']:
             amount_in_paise = int(order.total_amount * 100)
             if settings.RAZORPAY_KEY_ID.startswith('rzp_test_dummy'):
                 return Response({
-                    'order': serializer.data,
+                    'order': OrderSerializer(order).data,
+                    'tracking_id': order.tracking_id,
+                    'tracking_url': tracking_url,
+                    'email_sent': order.tracking_email_sent,
                     'razorpay_order_id': f"order_dummy_{order.id}",
                     'razorpay_key': settings.RAZORPAY_KEY_ID,
                     'amount': amount_in_paise
@@ -909,7 +914,10 @@ class OrderViewSet(viewsets.ModelViewSet):
                 })
                 
                 return Response({
-                    'order': serializer.data,
+                    'order': OrderSerializer(order).data,
+                    'tracking_id': order.tracking_id,
+                    'tracking_url': tracking_url,
+                    'email_sent': order.tracking_email_sent,
                     'razorpay_order_id': razorpay_order['id'],
                     'razorpay_key': settings.RAZORPAY_KEY_ID,
                     'amount': amount_in_paise
@@ -918,22 +926,47 @@ class OrderViewSet(viewsets.ModelViewSet):
                 # Fallback to standard response if Razorpay errors (e.g. invalid keys)
                 print(f"Razorpay error: {e}")
 
+        if order.is_guest and not order.tracking_email_sent:
+            try:
+                _, tracking_url, _ = send_guest_order_tracking_email(order, request)
+            except Exception as e:
+                print(f"Guest tracking email error: {e}")
+
         return Response({
-            'order': serializer.data
+            'order': OrderSerializer(order).data,
+            'tracking_id': order.tracking_id,
+            'tracking_url': tracking_url,
+            'email_sent': order.tracking_email_sent,
         })
+
+    def _finalize_paid_order(self, order_id, request):
+        if not order_id:
+            return None, None, False
+        try:
+            order = Order.objects.get(id=order_id)
+            order.status = 'processing'
+            order.save(update_fields=['status'])
+            tracking_url = build_guest_tracking_url(order, request)
+            if order.is_guest and not order.tracking_email_sent:
+                try:
+                    _, tracking_url, _ = send_guest_order_tracking_email(order, request)
+                except Exception as e:
+                    print(f"Guest tracking email error after payment: {e}")
+            return order.tracking_id, tracking_url, order.tracking_email_sent
+        except Order.DoesNotExist:
+            return None, None, False
 
     @action(detail=False, methods=['post'])
     def verify_payment(self, request):
         order_id = request.data.get('order_id')
         if settings.RAZORPAY_KEY_ID.startswith('rzp_test_dummy'):
-            if order_id:
-                try:
-                    order = Order.objects.get(id=order_id)
-                    order.status = 'processing'
-                    order.save()
-                except Order.DoesNotExist:
-                    pass
-            return Response({'status': 'Payment Verified (Demo)'})
+            tracking_id, tracking_url, email_sent = self._finalize_paid_order(order_id, request)
+            return Response({
+                'status': 'Payment Verified (Demo)',
+                'tracking_id': tracking_id,
+                'tracking_url': tracking_url,
+                'email_sent': email_sent,
+            })
             
         try:
             client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
@@ -948,35 +981,64 @@ class OrderViewSet(viewsets.ModelViewSet):
                 'razorpay_signature': signature
             })
             
-            # If successful, you can mark your database order as 'Paid'
-            if order_id:
-                try:
-                    order = Order.objects.get(id=order_id)
-                    order.status = 'processing'
-                    order.save()
-                except Order.DoesNotExist:
-                    pass
+            # If successful, mark database order as 'processing' and send guest tracking email
+            tracking_id, tracking_url, email_sent = self._finalize_paid_order(order_id, request)
             
-            return Response({'status': 'Payment Verified'})
+            return Response({
+                'status': 'Payment Verified',
+                'tracking_id': tracking_id,
+                'tracking_url': tracking_url,
+                'email_sent': email_sent,
+            })
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 class OrderTrackView(APIView):
     """
     POST /api/orders/track/
-    Body: { "email": "customer@example.com" }
-    Returns all orders for that email address with items.
+    Body: { "email": "customer@example.com" } OR { "tracking_id": "PRK-..." }
+    Returns matching orders with items.
     """
     def post(self, request):
-        email = request.data.get('email', '').strip()
+        tracking_id = (request.data.get('tracking_id') or '').strip()
+        email = (request.data.get('email') or '').strip()
+
+        if tracking_id:
+            orders = Order.objects.filter(
+                tracking_id__iexact=tracking_id
+            ).prefetch_related('items', 'items__product').order_by('-created_at')
+            serializer = OrderSerializer(orders, many=True)
+            return Response(serializer.data)
+
         if not email:
-            return Response({'error': 'Email is required'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'error': 'Email or tracking ID is required'}, status=status.HTTP_400_BAD_REQUEST)
         
         orders = Order.objects.filter(
             customer_email__iexact=email
-        ).prefetch_related('items').order_by('-created_at')
+        ).prefetch_related('items', 'items__product').order_by('-created_at')
         
         serializer = OrderSerializer(orders, many=True)
+        return Response(serializer.data)
+
+
+class OrderTrackByIdView(APIView):
+    """
+    GET /api/orders/track/<tracking_id>/
+    Returns the single order matching the guest tracking ID.
+    """
+    def get(self, request, tracking_id):
+        cleaned_id = (tracking_id or '').strip()
+        if not cleaned_id:
+            return Response({'error': 'Tracking ID is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        order = Order.objects.filter(
+            tracking_id__iexact=cleaned_id
+        ).prefetch_related('items', 'items__product').first()
+
+        if not order:
+            return Response({'error': 'No order found with this tracking ID.'}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = OrderSerializer(order)
         return Response(serializer.data)
 
 

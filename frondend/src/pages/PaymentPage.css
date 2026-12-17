@@ -703,3 +703,96 @@
   font-weight: normal;
 }
 
+.guest-tracking-box {
+  margin-top: 22px;
+  padding: 18px 20px;
+  background: #f0fdf4;
+  border: 1.5px dashed #16a34a;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.guest-tracking-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #15803d;
+  margin-bottom: 8px;
+}
+
+.guest-tracking-id-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.guest-tracking-id {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #004E38;
+  letter-spacing: 1px;
+}
+
+.guest-tracking-copy-btn {
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid #16a34a;
+  background: #ffffff;
+  color: #15803d;
+  cursor: pointer;
+}
+
+.guest-tracking-copy-btn:hover {
+  background: #dcfce7;
+}
+
+.guest-tracking-email-note {
+  margin-top: 12px !important;
+  margin-bottom: 0 !important;
+  font-size: 0.9rem !important;
+  color: #374151 !important;
+  line-height: 1.5;
+}
+
+.payment-success-actions {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.payment-track-btn {
+  display: inline-block;
+  width: 100%;
+  padding: 13px 24px;
+  border-radius: 10px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: none;
+  transition: opacity 0.2s;
+}
+
+.payment-track-btn:hover {
+  opacity: 0.92;
+}
+
+.payment-continue-link {
+  color: #4b5563;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.payment-continue-link:hover {
+  text-decoration: underline;
+}
+
+

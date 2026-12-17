@@ -204,6 +204,11 @@ function OrdersTab({ primaryColor }) {
                     <div className="order-card__header">
                       <div className="order-card__meta">
                         <span className="order-card__id">Order #{order.id}</span>
+                        {order.tracking_id && (
+                          <span style={{ fontFamily: 'monospace', fontSize: '0.78rem', fontWeight: 700, background: '#ecfdf5', color: '#047857', padding: '2px 8px', borderRadius: '6px', border: '1px solid #a7f3d0' }}>
+                            {order.tracking_id}
+                          </span>
+                        )}
                         <span className="order-card__date">
                           {new Date(order.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </span>
@@ -226,7 +231,7 @@ function OrdersTab({ primaryColor }) {
                           {order.items.map((item, i) => (
                             <div key={i} className="order-item">
                               <span className="order-item__qty">×{item.quantity}</span>
-                              <span className="order-item__name">Product #{item.product}</span>
+                              <span className="order-item__name">{item.product_name || `Product #${item.product}`}</span>
                               <span className="order-item__price">₹{parseFloat(item.price).toLocaleString('en-IN')}</span>
                             </div>
                           ))}
