@@ -889,9 +889,7 @@ export default function ProductPage() {
               <div className="product-weight-selector-block">
                 <div className="product-weight-heading-row">
                   <span className="product-weight-heading">{attributeName}:</span>
-                  {selectedVariant ? (
-                    <span className="product-weight-selected-label">{selectedVariant.label}</span>
-                  ) : (
+                  {!selectedVariant && (
                     <span className="product-weight-prompt">Choose an option</span>
                   )}
                 </div>
@@ -927,11 +925,6 @@ export default function ProductPage() {
               )}
               <span className="product-price-current">₹{formatCurrency(displayPrice)}</span>
               <span className="product-tax-note">(Inclusive of all taxes).</span>
-              {hasDiscount && originalPrice > displayPrice && (
-                <span className="product-price-save">
-                  Save ₹{formatCurrency(originalPrice - displayPrice)}
-                </span>
-              )}
             </div>
 
             {/* Actions (Add to Cart & Buy Now) */}

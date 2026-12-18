@@ -1030,9 +1030,6 @@ export default function ProductManager() {
                     <div className="pm-preview-content">
                       <div className="product-weight-heading-row">
                         <span className="product-weight-heading">{(editing.variantAttribute || 'WEIGHT')}:</span>
-                        <span className="product-weight-selected-label">
-                          {previewSelectedVariant ? previewSelectedVariant.label : (editing.variants.find(v => v.isDefault)?.label || editing.variants[0]?.label)}
-                        </span>
                       </div>
                       <div className="product-weight-boxes" style={{ margin: '8px 0' }}>
                         {editing.variants.map((v, i) => {
